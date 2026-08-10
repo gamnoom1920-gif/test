@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D HDD Factory - A-Frame Digital Twin</title>
+    <!-- A-Frame Library (CDN) -->
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+
+    <style>
+        /* 2D User Interface Overlay */
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            background: rgba(15, 20, 28, 0.85);
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 15px 22px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            pointer-events: none;
+            max-width: 320px;
+        }
+        #ui-overlay h1 {
+            margin: 0 0 5px 0;
+            font-size: 15px;
+            color: #00ffff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        #status-title {
+            margin: 8px 0 4px 0;
+            font-size: 14px;
+            color: #ffcc00;
+            font-weight: bold;
+        }
+        #status-desc {
+            margin: 0;
+            font-size: 12px;
+            color: #dddddd;
+            line-height: 1.4;
+        }
+        .instruction {
+            font-size: 11px;
+            color: #888888;
+            margin-top: 8px;
+            border-top: 1px solid #444;
+            padding-top: 6px;
+        }
+    </style>
+
+    <script>
+        // --- CUSTOM A-FRAME COMPONENTS ---
+
+        // 1. Grid Helper Component (Uses Three.js GridHelper inside A-Frame)
+        AFRAME.registerComponent('grid-helper', {
+            init: function () {
+                // Creates a 16x16 meter floor grid with 1m cell spacing
+                const grid = new THREE.GridHelper(16, 16, 0x00ffff, 0x555555);
+                this.el.setObject3D('mesh', grid);
+            }
+        });
+
+        // 2. Conveyor Carrier Movement Component
+        AFRAME.registerComponent('carrier-move', {
+            schema: {
+                startX: {type: 'number', default: -3.6},
+                endX: {type: 'number', default: -0.9},
+                speed: {type: 'number', default: 0.5}
+            },
+            tick: function (time, timeDelta) {
+                // Smooth linear movement along the +X direction
+                var pos = this.el.getAttribute('position');
+                pos.x += (timeDelta / 1000) * this.data.speed;
+                // Loop back to start when reaching conveyor end
+                if (pos.x > this.data.endX) {
+                    pos.x = this.data.startX;
+                }
+                this.el.setAttribute('position', pos);
+            }
+        });
+
+        // 3. Machine Click Interaction Component
+        AFRAME.registerComponent('machine-info', {
+            schema: {
+                title: {type: 'string', default: 'Machine'},
+                desc: {type: 'string', default: 'No description.'}
+            },
+            init: function () {
+                // Updates the 2D UI overlay when a machine is clicked
+                this.el.addEventListener('click', () => {
+                    document.getElementById('status-title').innerText = this.data.title;
+                    document.getElementById('status-desc').innerText = this.data.desc;
+                });
+            }
+        });
+    </script>
+</head>
+<body>
+
+    <!-- 2D HUD Info Panel -->
+    <div id="ui-overlay">
+        <h1>HDD Factory Digital Twin</h1>
+        <div id="status-title">System Operational</div>
+        <div id="status-desc">Click on any machine to view status and specifications.</div>
+        <div class="instruction">Navigation: WASD keys = Move | Mouse = Look around | Click = Select Machine</div>
+    </div>
+
+    <!-- A-Frame 3D Scene Environment -->
+    <a-scene embedded renderer="antialias: true; colorManagement: true;">
+        
+        <!-- --- LIGHTING SETUP --- -->
+        <a-light type="ambient" color="#FFFFFF" intensity="0.6"></a-light>
+        <a-light type="directional" color="#FFFFFF" intensity="0.8" position="8 15 10" castShadow="true"></a-light>
+        
+        <!-- Overhead Factory Lighting Fixtures -->
+        <a-box position="-4.5 4.5 0" width="1.5" height="0.05" depth="0.6" color="#E0F7FA" material="emissive: #E0F7FA; emissiveIntensity: 0.6"></a-box>
+        <a-box position="0 4.5 0" width="1.5" height="0.05" depth="0.6" color="#E0F7FA" material="emissive: #E0F7FA; emissiveIntensity: 0.6"></a-box>
+        <a-box position="4.5 4.5 0" width="1.5" height="0.05" depth="0.6" color="#E0F7FA" material="emissive: #E0F7FA; emissiveIntensity: 0.6"></a-box>
+
+        <!-- --- ENVIRONMENT & FLOOR --- -->
+        <!-- Concrete Industrial Floor -->
+        <a-plane position="0 -0.01 0" rotation="-90 0 0" width="16" height="10" color="#2C302E" material="roughness: 0.8"></a-plane>
+        
+        <!-- 1m Grid Overlay -->
+        <a-entity position="0 0 0" grid-helper></a-entity>
+
+        <!-- Pedestrian Safety Walkway -->
+        <a-plane position="0 0.005 3.0" rotation="-90 0 0" width="14" height="1.5" color="#E5A93C"></a-plane>
+
+        <!-- Cleanroom Background Wall -->
+        <a-plane position="0 3 -5" width="16" height="6" color="#3A4750" material="roughness: 0.5"></a-plane>
+
+        <!-- Red Safety Borders under Machines -->
+        <a-plane position="-4.5 0.002 0" rotation="-90 0 0" width="2.2" height="2.0" color="#C0392B"></a-plane>
+        <a-plane position="0 0.002 0" rotation="-90 0 0" width="2.2" height="2.0" color="#C0392B"></a-plane>
+        <a-plane position="4.5 0.002 0" rotation="-90 0 0" width="2.2" height="2.0" color="#C0392B"></a-plane>
+
+        <!-- Flow Direction Arrow Decals (Cyan) -->
+        <a-triangle position="-2.25 0.01 0.9" rotation="-90 90 0" vertex-a="0 0.3 0" vertex-b="-0.2 -0.2 0" vertex-c="0.2 -0.2 0" color="#00FFFF"></a-triangle>
+        <a-triangle position="2.25 0.01 0.9" rotation="-90 90 0" vertex-a="0 0.3 0" vertex-b="-0.2 -0.2 0" vertex-c="0.2 -0.2 0" color="#00FFFF"></a-triangle>
+
+        <!-- --- CONVEYOR BELT SYSTEMS --- -->
+        <!-- Conveyor 01 (M01 -> M02) -->
+        <a-entity id="conveyor-1">
+            <a-box position="-2.25 0.75 0" width="2.7" height="0.08" depth="0.6" color="#1A1A1A" material="roughness: 0.9"></a-box>
+            <a-box position="-2.25 0.81 0.3" width="2.7" height="0.06" depth="0.03" color="#C0C0C0" material="metalness: 0.8"></a-box>
+            <a-box position="-2.25 0.81 -0.3" width="2.7" height="0.06" depth="0.03" color="#C0C0C0" material="metalness: 0.8"></a-box>
+            <!-- Support Legs -->
+            <a-cylinder position="-3.3 0.355 0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="-3.3 0.355 -0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="-2.25 0.355 0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="-2.25 0.355 -0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="-1.2 0.355 0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="-1.2 0.355 -0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+        </a-entity>
+
+        <!-- Conveyor 02 (M02 -> M03) -->
+        <a-entity id="conveyor-2">
+            <a-box position="2.25 0.75 0" width="2.7" height="0.08" depth="0.6" color="#1A1A1A" material="roughness: 0.9"></a-box>
+            <a-box position="2.25 0.81 0.3" width="2.7" height="0.06" depth="0.03" color="#C0C0C0" material="metalness: 0.8"></a-box>
+            <a-box position="2.25 0.81 -0.3" width="2.7" height="0.06" depth="0.03" color="#C0C0C0" material="metalness: 0.8"></a-box>
+            <!-- Support Legs -->
+            <a-cylinder position="1.2 0.355 0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="1.2 0.355 -0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="2.25 0.355 0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="2.25 0.355 -0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="3.3 0.355 0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+            <a-cylinder position="3.3 0.355 -0.25" radius="0.025" height="0.71" color="#444444"></a-cylinder>
+        </a-entity>
+
+        <!-- Animated HDD Carriers on Conveyor 01 (Carrying Raw Disk Platters) -->
+        <a-entity position="-3.15 0.81 0" carrier-move="startX: -3.6; endX: -0.9; speed: 0.5">
+            <a-box width="0.25" height="0.03" depth="0.2" color="#555555"></a-box>
+            <a-cylinder position="0 0.02 0" radius="0.07" height="0.015" color="#E0E0E0" material="metalness: 0.9"></a-cylinder>
+        </a-entity>
+        <a-entity position="-2.25 0.81 0" carrier-move="startX: -3.6; endX: -0.9; speed: 0.5">
+            <a-box width="0.25" height="0.03" depth="0.2" color="#555555"></a-box>
+            <a-cylinder position="0 0.02 0" radius="0.07" height="0.015" color="#E0E0E0" material="metalness: 0.9"></a-cylinder>
+        </a-entity>
+        <a-entity position="-1.35 0.81 0" carrier-move="startX: -3.6; endX: -0.9; speed: 0.5">
+            <a-box width="0.25" height="0.03" depth="0.2" color="#555555"></a-box>
+            <a-cylinder position="0 0.02 0" radius="0.07" height="0.015" color="#E0E0E0" material="metalness: 0.9"></a-cylinder>
+        </a-entity>
+
+        <!-- Animated HDD Carriers on Conveyor 02 (Carrying Assembled HDD Units) -->
+        <a-entity position="1.35 0.81 0" carrier-move="startX: 0.9; endX: 3.6; speed: 0.5">
+            <a-box width="0.25" height="0.03" depth="0.2" color="#555555"></a-box>
+            <a-box position="0 0.025 0" width="0.18" height="0.025" depth="0.13" color="#222222"></a-box>
+        </a-entity>
+        <a-entity position="2.25 0.81 0" carrier-move="startX: 0.9; endX: 3.6; speed: 0.5">
+            <a-box width="0.25" height="0.03" depth="0.2" color="#555555"></a-box>
+            <a-box position="0 0.025 0" width="0.18" height="0.025" depth="0.13" color="#222222"></a-box>
+        </a-entity>
+        <a-entity position="3.15 0.81 0" carrier-move="startX: 0.9; endX: 3.6; speed: 0.5">
+            <a-box width="0.25" height="0.03" depth="0.2" color="#555555"></a-box>
+            <a-box position="0 0.025 0" width="0.18" height="0.025" depth="0.13" color="#222222"></a-box>
+        </a-entity>
+
+        <!-- --- PRODUCTION MACHINES --- -->
+
+        <!-- MACHINE 01: Precision Disk Weighing (White & Blue Body) -->
+        <a-entity id="m01" class="clickable" machine-info="title: M01: Precision Disk Weighing; desc: Measures precision disk platter mass tolerances using micro-calibration weighing cells. Status: ACTIVE">
+            <!-- Outer Machine Enclosure -->
+            <a-box position="-4.5 0.45 0" width="1.8" height="0.9" depth="1.6" color="#FFFFFF"></a-box>
+            <a-box position="-4.5 0.95 0" width="1.82" height="0.1" depth="1.62" color="#0044FF"></a-box>
+            <a-box position="-4.5 1.7 0" width="1.7" height="1.4" depth="1.5" color="#FFFFFF" material="transparent: true; opacity: 0.25; roughness: 0.1"></a-box>
+            <!-- Circular Load-Cell Scale -->
+            <a-cylinder position="-4.2 0.98 0" radius="0.2" height="0.06" color="#AAAAAA" material="metalness: 0.8"></a-cylinder>
+
+            <!-- Blue Articulated Robot Arm -->
+            <a-entity position="-4.8 0.95 0">
+                <a-cylinder radius="0.16" height="0.15" color="#0055FF"></a-cylinder>
+                <!-- Shoulder Rotation Joint -->
+                <a-entity position="0 0.15 0" animation="property: rotation; dir: alternate; loop: true; dur: 2500; to: 0 45 15; easing: easeInOutSine">
+                    <a-sphere radius="0.09" color="#222222"></a-sphere>
+                    <a-box position="0 0.2 0" width="0.07" height="0.4" depth="0.07" color="#0055FF"></a-box>
+                    <!-- Elbow Rotation Joint -->
+                    <a-entity position="0 0.4 0" animation="property: rotation; dir: alternate; loop: true; dur: 2000; to: 0 0 -30; easing: easeInOutSine">
+                        <a-sphere radius="0.07" color="#222222"></a-sphere>
+                        <a-box position="0 0.175 0" width="0.06" height="0.35" depth="0.06" color="#0055FF"></a-box>
+                        <!-- Vacuum Suction Gripper -->
+                        <a-entity position="0 0.35 0">
+                            <a-box width="0.08" height="0.04" depth="0.08" color="#222222"></a-box>
+                            <a-box position="0 0.04 0" width="0.1" height="0.06" depth="0.03" color="#888888"></a-box>
+                        </a-entity>
+                    </a-entity>
+                </a-entity>
+            </a-entity>
+        </a-entity>
+
+
+        <!-- MACHINE 02: HDD Robotic Assembly (Orange Guarded Frame) -->
+        <a-entity id="m02" class="clickable" machine-info="title: M02: HDD Robotic Assembly; desc: High-speed assembly cell inserting magnetic drive heads and spindle motors into chassis frames. Status: ACTIVE">
+            <!-- Machine Frame Base & Guarding -->
+            <a-box position="0 0.45 0" width="1.8" height="0.9" depth="1.6" color="#222222"></a-box>
+            <a-box position="0 1.7 0" width="1.8" height="1.5" depth="1.6" color="#FF7F00" material="wireframe: true"></a-box>
+            <a-box position="0 1.7 0" width="1.72" height="1.42" depth="1.52" color="#FFFFFF" material="transparent: true; opacity: 0.2"></a-box>
+
+            <!-- Large Orange Assembly Robot Arm -->
+            <a-entity position="-0.2 0.95 0">
+                <a-cylinder radius="0.16" height="0.15" color="#FF6600"></a-cylinder>
+                <!-- Shoulder Joint Animation -->
+                <a-entity position="0 0.15 0" animation="property: rotation; dir: alternate; loop: true; dur: 3000; to: 0 -50 20; easing: easeInOutSine">
+                    <a-sphere radius="0.09" color="#222222"></a-sphere>
+                    <a-box position="0 0.2 0" width="0.07" height="0.4" depth="0.07" color="#FF6600"></a-box>
+                    <!-- Elbow Joint Animation -->
+                    <a-entity position="0 0.4 0" animation="property: rotation; dir: alternate; loop: true; dur: 2200; to: 0 0 -40; easing: easeInOutSine">
+                        <a-sphere radius="0.07" color="#222222"></a-sphere>
+                        <a-box position="0 0.175 0" width="0.06" height="0.35" depth="0.06" color="#FF6600"></a-box>
+                        <!-- Assembly Gripper -->
+                        <a-entity position="0 0.35 0">
+                            <a-box width="0.08" height="0.04" depth="0.08" color="#222222"></a-box>
+                            <a-box position="0 0.04 0" width="0.1" height="0.06" depth="0.03" color="#666666"></a-box>
+                        </a-entity>
+                    </a-entity>
+                </a-entity>
+            </a-entity>
+        </a-entity>
+
+
+        <!-- MACHINE 03: Spin and Functional Test (Dark-Blue Enclosed Cabinet) -->
+        <a-entity id="m03" class="clickable" machine-info="title: M03: Spin & Functional Test; desc: Enclosed test bay verifying high-speed drive spin balance and sector read/write dynamics. Status: TESTING">
+            <!-- Test Cabinet Body -->
+            <a-box position="4.5 1.2 0" width="1.8" height="2.4" depth="1.6" color="#001133" material="roughness: 0.4"></a-box>
+            <!-- Control Screen Display -->
+            <a-plane position="5.15 1.8 0.81" width="0.35" height="0.25" color="#00E5FF"></a-plane>
+            <!-- Rotating High-Speed Spin Chamber -->
+            <a-cylinder position="4.8 1.0 -0.2" radius="0.18" height="0.08" color="#888888" material="metalness: 0.8" animation="property: rotation; to: 0 360 0; loop: true; dur: 800; easing: linear"></a-cylinder>
+
+            <!-- Compact Dark Blue Loading Robot Arm -->
+            <a-entity position="4.15 0.95 0">
+                <a-cylinder radius="0.16" height="0.15" color="#223344"></a-cylinder>
+                <!-- Shoulder Joint Animation -->
+                <a-entity position="0 0.15 0" animation="property: rotation; dir: alternate; loop: true; dur: 2800; to: 0 35 -20; easing: easeInOutSine">
+                    <a-sphere radius="0.09" color="#111111"></a-sphere>
+                    <a-box position="0 0.2 0" width="0.07" height="0.4" depth="0.07" color="#223344"></a-box>
+                    <!-- Elbow Joint Animation -->
+                    <a-entity position="0 0.4 0" animation="property: rotation; dir: alternate; loop: true; dur: 1800; to: 0 0 25; easing: easeInOutSine">
+                        <a-sphere radius="0.07" color="#111111"></a-sphere>
+                        <a-box position="0 0.175 0" width="0.06" height="0.35" depth="0.06" color="#223344"></a-box>
+                        <!-- Jaw Gripper -->
+                        <a-entity position="0 0.35 0">
+                            <a-box width="0.08" height="0.04" depth="0.08" color="#111111"></a-box>
+                            <a-box position="0 0.04 0" width="0.1" height="0.06" depth="0.03" color="#AAAAAA"></a-box>
+                        </a-entity>
+                    </a-entity>
+                </a-entity>
+            </a-entity>
+        </a-entity>
+
+        <!-- --- CAMERA RIG & CONTROLS --- -->
+        <a-entity id="rig" position="0 2.5 7" rotation="-15 0 0">
+            <!-- Mouse Look & WASD Movement Controls -->
+            <a-camera look-controls wasd-controls="fly: false">
+                <!-- Cursor for Raycasting/Clicking Objects in VR & Desktop -->
+                <a-cursor raycaster="objects: .clickable" color="#00FFFF" scale="0.8 0.8 0.8"></a-cursor>
+            </a-camera>
+        </a-entity>
+
+    </a-scene>
+
+</body>
+</html>
